@@ -19,6 +19,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // MPAndroidChart публікується лише в JitPack
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.PhilJay") }
+        }
     }
 }
 

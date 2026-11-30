@@ -1,3 +1,4 @@
+
 package com.example.batterystorage
 
 import androidx.compose.foundation.layout.Arrangement
@@ -11,11 +12,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,11 +39,45 @@ fun BatteryHistoryScreen(
     val history by batteryViewModel.batteryHistory
         .collectAsStateWithLifecycle(initialValue = emptyList())
 
+    val averageLevel by batteryViewModel.averageBatteryLevel
+        .collectAsStateWithLifecycle(initialValue = 0.0)
+
+    var selectedStatus by remember {
+        mutableStateOf("Усі")
+    }
+
+    var sorting by remember {
+        mutableStateOf("Новіші")
+    }
+
+    val filteredHistory = remember(history, selectedStatus, sorting) {
+        val filtered = if (selectedStatus == "Усі") {
+            history
+        } else {
+            history.filter {
+                it.status.equals(
+                    selectedStatus,
+                    ignoreCase = true
+                )
+            }
+        }
+
+        when (sorting) {
+            "Заряд ↑" -> filtered.sortedBy { it.batteryLevel }
+            "Заряд ↓" -> filtered.sortedByDescending { it.batteryLevel }
+            else -> filtered.sortedWith(
+                compareByDescending<BatteryEntity> { it.timestamp }
+                    .thenByDescending { it.id }
+            )
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             text = "Історія показників",
@@ -46,9 +85,7 @@ fun BatteryHistoryScreen(
         )
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(
@@ -69,29 +106,98 @@ fun BatteryHistoryScreen(
             }
         }
 
-        if (history.isEmpty()) {
-            Spacer(modifier = Modifier.weight(1f))
-
-            Text(
-                text = "Історія показників порожня",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-        } else {
-            Text(
-                text = "Кількість записів: ${history.size}",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp)
-            )
-
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Text(
+                    text = "Статистика батареї",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Text("Усього записів: ${history.size}")
+
+                Text(
+                    text = "Середній заряд: %.1f%%".format(
+                        Locale.getDefault(),
+                        averageLevel
+                    )
+                )
+            }
+        }
+
+        Text(
+            text = "Фільтр за станом",
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.titleSmall
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("Усі", "Заряджання").forEach { status ->
+                        FilterChip(
+                            selected = selectedStatus == status,
+                            onClick = { selectedStatus = status },
+                            label = { Text(status) }
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("Розряджання", "Очікування").forEach { status ->
+                        FilterChip(
+                            selected = selectedStatus == status,
+                            onClick = { selectedStatus = status },
+                            label = { Text(status) }
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Сортування",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("Новіші", "Заряд ↑", "Заряд ↓").forEach { option ->
+                        FilterChip(
+                            selected = sorting == option,
+                            onClick = { sorting = option },
+                            label = { Text(option) }
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Знайдено записів: ${filteredHistory.size}",
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
+
+            if (filteredHistory.isEmpty()) {
+                item {
+                    Text(
+                        text = "Записів за вибраним фільтром немає",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
                 items(
-                    items = history,
+                    items = filteredHistory,
                     key = { it.id }
                 ) { battery ->
                     BatteryHistoryItem(battery)
@@ -103,14 +209,12 @@ fun BatteryHistoryScreen(
 
 @Composable
 fun BatteryHistoryItem(battery: BatteryEntity) {
-    val dateFormat = SimpleDateFormat(
-        "dd.MM.yyyy HH:mm:ss",
-        Locale.getDefault()
-    )
-
-    val formattedDate = dateFormat.format(
-        Date(battery.timestamp)
-    )
+    val formattedDate = remember(battery.timestamp) {
+        SimpleDateFormat(
+            "dd.MM.yyyy HH:mm:ss",
+            Locale.getDefault()
+        ).format(Date(battery.timestamp))
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth()
@@ -130,17 +234,9 @@ fun BatteryHistoryItem(battery: BatteryEntity) {
                 style = MaterialTheme.typography.titleMedium
             )
 
-            Text(
-                text = "Ємність: ${battery.capacity} кВт·год"
-            )
-
-            Text(
-                text = "Потужність: ${battery.power} кВт"
-            )
-
-            Text(
-                text = "Стан: ${battery.status}"
-            )
+            Text("Ємність: ${battery.capacity} кВт·год")
+            Text("Потужність: ${battery.power} кВт")
+            Text("Стан: ${battery.status}")
         }
     }
 }

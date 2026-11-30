@@ -1,33 +1,41 @@
-
 package com.example.batterystorage.navigation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.batterystorage.BatterySettingsScreen
-import com.example.batterystorage.MainMenuScreen
-import com.example.batterystorage.ui.theme.BatteryStorageScreen
-import com.example.batterystorage.viewmodel.BatteryViewModel
+import com.example.batterystorage.AuthScreen
 import com.example.batterystorage.BatteryHistoryScreen
 import com.example.batterystorage.BatteryInformationScreen
+import com.example.batterystorage.BatteryRemoteScreen
+import com.example.batterystorage.BatterySettingsScreen
+import com.example.batterystorage.MainMenuScreen
+import com.example.batterystorage.practice4.navigation.Practice4Routes
+import com.example.batterystorage.practice4.navigation.practice4Graph
+import com.example.batterystorage.practice4.viewmodel.StationsViewModel
+import com.example.batterystorage.practice5.navigation.Practice5Routes
+import com.example.batterystorage.practice5.navigation.practice5Graph
+import com.example.batterystorage.ui.theme.BatteryStorageScreen
+import com.example.batterystorage.viewmodel.AuthViewModel
+import com.example.batterystorage.viewmodel.BatteryViewModel
 
 @Composable
 fun AppNavigation(
+
     onLogout: () -> Unit
 ) {
     val navController = rememberNavController()
+
     val batteryViewModel: BatteryViewModel = viewModel()
+    val authViewModel: AuthViewModel = viewModel()
+    val stationsViewModel: StationsViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -47,6 +55,28 @@ fun AppNavigation(
                 onInformationClick = {
                     navController.navigate(Screen.Information.route)
                 },
+                onRemoteClick = {
+                    navController.navigate(Screen.Remote.route)
+                },
+                onAuthClick = {
+                    navController.navigate(Screen.Auth.route)
+                },
+                onFlowClick = {
+                    navController.navigate(Practice4Routes.FLOW)
+                },
+                onStationsBasicClick = { navController.navigate(Practice4Routes.LIST_BASIC) },
+                onStationsClick = { navController.navigate(Practice4Routes.LIST) },
+                onStationsMapClick = { navController.navigate(Practice4Routes.MAP) },
+                onSearchClick = { navController.navigate(Practice4Routes.SEARCH) },
+                onFilterClick = { navController.navigate(Practice4Routes.FILTER) },
+                onAdvancedClick = { navController.navigate(Practice4Routes.ADVANCED) },
+                onGpsBasicClick = { navController.navigate(Practice4Routes.GPS_BASIC) },
+                onGpsMediumClick = { navController.navigate(Practice4Routes.GPS_MEDIUM) },
+                onGpsAdvancedClick = { navController.navigate(Practice4Routes.GPS_ADVANCED) },
+                onSensorsClick = { navController.navigate(Practice5Routes.SENSORS) },
+                onNotificationsClick = { navController.navigate(Practice5Routes.NOTIFICATIONS) },
+                onChartsClick = { navController.navigate(Practice5Routes.CHARTS) },
+                onComponentsClick = { navController.navigate(Practice5Routes.COMPONENTS) },
                 onLogout = onLogout
             )
         }
@@ -88,34 +118,31 @@ fun AppNavigation(
         }
 
         composable(Screen.Information.route) {
-                BatteryInformationScreen(
-                    onBackClick = {
-                        navController.popBackStack()
-                    }
-                )
-            }
-    }
-}
-
-@Composable
-private fun NavigationPlaceholder(
-    title: String,
-    onBackClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(text = title)
-
-        Button(
-            onClick = onBackClick,
-            modifier = Modifier.padding(top = 16.dp)
-        ) {
-            Text("Повернутися до меню")
+            BatteryInformationScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
+
+        composable(Screen.Remote.route) {
+            BatteryRemoteScreen(
+                batteryViewModel = batteryViewModel,
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Screen.Auth.route) {
+            AuthScreen(
+                authViewModel = authViewModel,
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        practice4Graph(navController, stationsViewModel)
+        practice5Graph(navController)
     }
 }
