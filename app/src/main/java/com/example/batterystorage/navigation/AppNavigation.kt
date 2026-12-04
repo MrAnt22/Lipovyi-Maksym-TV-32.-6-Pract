@@ -6,6 +6,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -22,6 +23,27 @@ import com.example.batterystorage.practice4.navigation.practice4Graph
 import com.example.batterystorage.practice4.viewmodel.StationsViewModel
 import com.example.batterystorage.practice5.navigation.Practice5Routes
 import com.example.batterystorage.practice5.navigation.practice5Graph
+import com.example.batterystorage.rgr.di.EssContainer
+import com.example.batterystorage.rgr.ui.EssApp
+import com.example.batterystorage.UserPreferences
+import com.example.batterystorage.rgr.settings.DataStoreProductSettings
+import com.example.batterystorage.rgr.sites.EssSite
+import com.example.batterystorage.rgr.sites.SiteCatalog
+import com.example.batterystorage.rgr.sync.EssSyncWorker
+import com.example.batterystorage.rgr.ui.settings.SettingsActions
+import com.example.batterystorage.rgr.ui.settings.SettingsScreen
+import com.example.batterystorage.rgr.ui.settings.SettingsViewModel
+import com.example.batterystorage.rgr.ui.sites.SitesScreen
+import com.example.batterystorage.rgr.ui.sites.SitesViewModel
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import kotlinx.coroutines.flow.first
 import com.example.batterystorage.ui.theme.BatteryStorageScreen
 import com.example.batterystorage.viewmodel.AuthViewModel
 import com.example.batterystorage.viewmodel.BatteryViewModel
@@ -37,10 +59,66 @@ fun AppNavigation(
     val authViewModel: AuthViewModel = viewModel()
     val stationsViewModel: StationsViewModel = viewModel()
 
+    val context = LocalContext.current
+    val productSettings = remember { DataStoreProductSettings(context) }
+    val userPreferences = remember { UserPreferences(context) }
+    val userName by produceState("") { value = userPreferences.getName() }
+    val userEmail by produceState("") { value = userPreferences.getEmail() }
+
+    // Фонова синхронізація відновлюється за збереженими налаштуваннями при кожному вході
+    LaunchedEffect(Unit) {
+        val s = productSettings.settings.first()
+        EssSyncWorker.schedule(context, s.backgroundSyncEnabled, s.syncIntervalMinutes)
+    }
+
     NavHost(
         navController = navController,
-        startDestination = Screen.MainMenu.route
+        startDestination = ProductRoutes.SITES
     ) {
+        // ---------------- Продукт ----------------
+        composable(ProductRoutes.SITES) {
+            val vm: SitesViewModel = viewModel(factory = viewModelFactory {
+                initializer {
+                    SitesViewModel(SiteCatalog.all()) { site ->
+                        if (EssContainer.hasData(context, site)) EssContainer.get(context, site).repository.lastAverageSoc() else null
+                    }
+                }
+            })
+            SitesScreen(
+                viewModel = vm, userName = userName,
+                onOpenSite = { navController.navigate(ProductRoutes.site(it)) },
+                onOpenPassport = { navController.navigate("p4_detail/$it") },
+                onSettings = { navController.navigate(ProductRoutes.SETTINGS) }
+            )
+        }
+        composable(
+            ProductRoutes.SITE,
+            arguments = listOf(navArgument("siteId") { type = NavType.IntType })
+        ) { entry ->
+            val site = SiteCatalog.byId(entry.arguments?.getInt("siteId") ?: EssSite.PRIMARY_ID) ?: SiteCatalog.primary
+            EssApp(
+                container = EssContainer.get(context, site),
+                onExit = { navController.popBackStack() },
+                siteName = site.name
+            )
+        }
+        composable(ProductRoutes.SETTINGS) {
+            val vm: SettingsViewModel = viewModel(factory = viewModelFactory {
+                initializer {
+                    SettingsViewModel(productSettings) { enabled, minutes -> EssSyncWorker.schedule(context, enabled, minutes) }
+                }
+            })
+            SettingsScreen(
+                vm, userName, userEmail,
+                SettingsActions(
+                    onBack = { navController.popBackStack() },
+                    onDemos = { navController.navigate(Screen.MainMenu.route) },
+                    onLogout = onLogout
+                )
+            )
+        }
+
+        // ---------------- Для розробника: екрани практичних робіт № 1–5 ----------------
         composable(Screen.MainMenu.route) {
             MainMenuScreen(
                 onBatteryClick = {
@@ -77,7 +155,7 @@ fun AppNavigation(
                 onNotificationsClick = { navController.navigate(Practice5Routes.NOTIFICATIONS) },
                 onChartsClick = { navController.navigate(Practice5Routes.CHARTS) },
                 onComponentsClick = { navController.navigate(Practice5Routes.COMPONENTS) },
-                onLogout = onLogout
+                onLogout = { navController.popBackStack() }
             )
         }
 

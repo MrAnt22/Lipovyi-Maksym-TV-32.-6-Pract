@@ -55,7 +55,7 @@ fun MainMenuScreen(
         )
 
         Text(
-            text = "Головне меню",
+            text = "Демонстрації практичних робіт № 1–5",
             style = MaterialTheme.typography.titleLarge
         )
 
@@ -157,7 +157,7 @@ fun MainMenuScreen(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Вийти")
+            Text("Повернутися до продукту")
         }
     }
 }
