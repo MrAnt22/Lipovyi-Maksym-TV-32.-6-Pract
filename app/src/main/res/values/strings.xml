@@ -1,3 +1,3 @@
 <resources>
-    <string name="app_name">BatteryStorage</string>
+    <!-- app_name задається для кожного flavor через resValue у build.gradle.kts (практична №27) -->
 </resources>

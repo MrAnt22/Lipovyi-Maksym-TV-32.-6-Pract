@@ -78,7 +78,9 @@ data class SettingsActions(
     val onBackgroundSync: (Boolean) -> Unit = {},
     val onInterval: (Int) -> Unit = {},
     val onDemos: () -> Unit = {},
-    val onLogout: () -> Unit = {}
+    val onLogout: () -> Unit = {},
+    /** Практична №27: у flavor «prod» розділ для розробника приховано (BuildConfig.SHOW_DEMOS = false). */
+    val showDemos: Boolean = true
 )
 
 @Composable
@@ -151,9 +153,9 @@ fun SettingsContent(s: ProductSettings, userName: String, userEmail: String, act
                         }
                     }
                 }
-                item {
+                if (actions.showDemos) item {
                     EssSection("Для розробника") {
-                        Text("Окремі екрани практичних робіт № 1–5, з яких зібрано продукт", style = MaterialTheme.typography.bodySmall)
+                        Text("Окремі екрани практичних робіт № 1–6, з яких зібрано продукт", style = MaterialTheme.typography.bodySmall)
                         OutlinedButton(onClick = actions.onDemos, modifier = Modifier.fillMaxWidth().testTag("open_demos")) {
                             Text("Демонстрації практичних робіт")
                         }

@@ -39,7 +39,8 @@ fun MainMenuScreen(
     onNotificationsClick: () -> Unit,
     onChartsClick: () -> Unit,
     onComponentsClick: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onPractice6: (String) -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -55,7 +56,7 @@ fun MainMenuScreen(
         )
 
         Text(
-            text = "Демонстрації практичних робіт № 1–5",
+            text = "Демонстрації практичних робіт № 1–6",
             style = MaterialTheme.typography.titleLarge
         )
 
@@ -142,6 +143,12 @@ fun MainMenuScreen(
         }
         Button(onClick = onComponentsClick, modifier = Modifier.fillMaxWidth()) {
             Text("Компоненти для датчиків")
+        }
+
+        // ----- Практична робота №6 (заняття 21–27) -----
+        Text("Практична робота №6", style = MaterialTheme.typography.titleMedium)
+        com.example.batterystorage.practice6.navigation.Practice6Routes.MENU.forEach { (label, route) ->
+            Button(onClick = { onPractice6(route) }, modifier = Modifier.fillMaxWidth()) { Text(label) }
         }
 
         Button(

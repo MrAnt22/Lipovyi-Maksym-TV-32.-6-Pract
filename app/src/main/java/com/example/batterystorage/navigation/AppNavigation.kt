@@ -23,6 +23,7 @@ import com.example.batterystorage.practice4.navigation.practice4Graph
 import com.example.batterystorage.practice4.viewmodel.StationsViewModel
 import com.example.batterystorage.practice5.navigation.Practice5Routes
 import com.example.batterystorage.practice5.navigation.practice5Graph
+import com.example.batterystorage.practice6.navigation.practice6Graph
 import com.example.batterystorage.rgr.di.EssContainer
 import com.example.batterystorage.rgr.ui.EssApp
 import com.example.batterystorage.UserPreferences
@@ -113,12 +114,13 @@ fun AppNavigation(
                 SettingsActions(
                     onBack = { navController.popBackStack() },
                     onDemos = { navController.navigate(Screen.MainMenu.route) },
-                    onLogout = onLogout
+                    onLogout = onLogout,
+                    showDemos = com.example.batterystorage.BuildConfig.SHOW_DEMOS
                 )
             )
         }
 
-        // ---------------- Для розробника: екрани практичних робіт № 1–5 ----------------
+        // ---------------- Для розробника: екрани практичних робіт № 1–6 ----------------
         composable(Screen.MainMenu.route) {
             MainMenuScreen(
                 onBatteryClick = {
@@ -155,7 +157,8 @@ fun AppNavigation(
                 onNotificationsClick = { navController.navigate(Practice5Routes.NOTIFICATIONS) },
                 onChartsClick = { navController.navigate(Practice5Routes.CHARTS) },
                 onComponentsClick = { navController.navigate(Practice5Routes.COMPONENTS) },
-                onLogout = { navController.popBackStack() }
+                onLogout = { navController.popBackStack() },
+                onPractice6 = { navController.navigate(it) }
             )
         }
 
@@ -222,5 +225,6 @@ fun AppNavigation(
         }
         practice4Graph(navController, stationsViewModel)
         practice5Graph(navController)
+        practice6Graph(navController)
     }
 }

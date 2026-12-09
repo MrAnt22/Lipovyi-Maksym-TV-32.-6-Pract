@@ -6,6 +6,24 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <!-- Практична №5: локальні сповіщення (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Практична №6 (№26): тип і стан мережевого з’єднання для моніторингу ресурсів -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Практична №6 (№23): камера не обов’язкова — застосунок працює і на пристроях без неї -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
+
+    <!-- Видимість застосунків для ACTION_VIEW / IMAGE_CAPTURE (Android 11+) -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="application/pdf" />
+        </intent>
+    </queries>
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -36,6 +54,17 @@
         <receiver
             android:name=".practice5.notifications.AlertActionReceiver"
             android:exported="false" />
+
+        <!-- Практична №6 (№23, №24): безпечна передача внутрішніх файлів іншим застосункам -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.p6files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/p6_file_paths" />
+        </provider>
     </application>
 
 </manifest>

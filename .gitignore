@@ -22,3 +22,10 @@ local.properties
 .externalNativeBuild/
 .cxx/
 captures/
+# Практична №27: секрети підпису не потрапляють у репозиторій
+keystore.properties
+*.jks
+*.keystore
+
+# Готові збірки для здачі (практична №27) — не комітимо
+release/builds/

@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// Практична №27: параметри підпису читаються з keystore.properties (файл не комітиться в git).
+// Якщо файлу немає (наприклад, у CI без секретів), release-збірка лишається непідписаною.
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -14,17 +23,56 @@ android {
         applicationId = "com.example.batterystorage"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Практична №27: versionCode зростає з кожним релізом у Play, versionName бачить користувач
+        versionCode = 6
+        versionName = "1.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    buildTypes {
-        release {
-            optimization {
-                enable = false
+    signingConfigs {
+        create("release") {
+            if (keystoreProps.isNotEmpty()) {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
             }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Практична №25: звіт покриття коду юніт-тестами (createDemoDebugUnitTestCoverageReport)
+            enableUnitTestCoverage = true
+            buildConfigField("boolean", "MINIFIED", "false")
+        }
+        release {
+            // Практична №27: R8 — видалення невикористаного коду, обфускація; shrinkResources — зайвих ресурсів
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("boolean", "MINIFIED", "true")
+            if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    // Практична №27: два варіанти продукту
+    //  demo — з меню демонстрацій практичних робіт (для викладача й тестувальників);
+    //  prod — лише продукт для Google Play.
+    flavorDimensions += "audience"
+    productFlavors {
+        create("demo") {
+            dimension = "audience"
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            resValue("string", "app_name", "BatteryStorage Demo")
+            buildConfigField("boolean", "SHOW_DEMOS", "true")
+        }
+        create("prod") {
+            dimension = "audience"
+            resValue("string", "app_name", "BatteryStorage")
+            buildConfigField("boolean", "SHOW_DEMOS", "false")
         }
     }
     compileOptions {
@@ -33,6 +81,8 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+        resValues = true
     }
     testOptions { unitTests { isIncludeAndroidResources = true } }
 }
@@ -93,4 +143,21 @@ dependencies {
 tasks.withType<Test>().configureEach {
     systemProperty("roborazzi.test.record", "true")
     maxHeapSize = "3g"
+    // Практична №25: детальний вивід у консоль; HTML-звіт — build/reports/tests/
+    testLogging {
+        events("failed", "skipped")
+        showExceptions = true
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
+// Практична №25: Robolectric завантажує класи власним завантажувачем — без цього JaCoCo
+// не врахує їх у покритті. Розширення jacoco AGP додає пізніше, тому налаштовуємо в afterEvaluate.
+afterEvaluate {
+    tasks.withType<Test>().configureEach {
+        extensions.findByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension::class.java)?.apply {
+            isIncludeNoLocationClasses = true
+            excludes = listOf("jdk.internal.*")
+        }
+    }
 }

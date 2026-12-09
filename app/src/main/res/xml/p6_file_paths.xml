@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Практична №6: каталоги, які FileProvider може відкривати іншим застосункам (лише на читання за URI-дозволом) -->
+<paths>
+    <files-path name="media" path="media/" />
+    <files-path name="reports" path="reports/" />
+    <files-path name="energy" path="energy/" />
+    <cache-path name="camera" path="camera/" />
+    <!-- №27: тимчасовий PDF самоперевірки ключових функцій -->
+    <cache-path name="selfcheck" path="selfcheck/" />
+</paths>
